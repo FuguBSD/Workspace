@@ -2,10 +2,8 @@
 
 The workspace gives each agent and each human one place with every FuguBSD
 project in it. It clones the org into `Projects/`, and it clones the learning
-library into `Wiki/`. It makes git worktrees of itself for parallel work.
-`scripts/worktree.pl` implements the worktree lifecycle, and `mk/local.mk` holds
-the make targets. [library.md](library.md) specifies the library and the
-observer set.
+library into `Wiki/`. `mk/local.mk` holds the make targets.
+[library.md](library.md) specifies the library and the observer set.
 
 <a id="ws-layout"></a>
 
@@ -15,9 +13,8 @@ observer set.
   `FuguBSD/Workspace`. CI must run the `check` target on each push and on each
   pull request.
 - **WS-LAYOUT-2** — The repository tracks the workspace-level files only.
-  `Projects/`, `Wiki/`, each `.env` file, and `.claude/worktrees/` are
-  gitignored, and each clone under `Projects/` and at `Wiki/` is its own
-  independent repository.
+  `Projects/`, `Wiki/`, and each `.env` file are gitignored, and each clone
+  under `Projects/` and at `Wiki/` is its own independent repository.
 - **WS-LAYOUT-3** — The workspace must consume the `org` and the `infra` packs
   of FuguBSD/Tooling. `.toolingrc` selects the packs, and
   `Projects/Tooling/scripts/sync` copies them in.
@@ -32,6 +29,8 @@ observer set.
   the list reflects the org at all times, private projects included.
 - **WS-CLONE-3** — `make pull` fast-forwards each clone, and a failure in one
   clone must not stop the others.
+- **WS-CLONE-4** — `make clone` must clone `FuguBSD/Wiki` into `Wiki/` when it
+  is absent.
 
 <a id="ws-deps"></a>
 
@@ -58,26 +57,6 @@ observer set.
 - **WS-DEPS-9** — A manifest entry must not spell an operating system word or an
   architecture word.
 
-<a id="ws-bootstrap"></a>
-
-## Bootstrap
-
-- **WS-BOOTSTRAP-1** — `make bootstrap` brings a checkout to a working state.
-  Without `MAIN` it clones the org and the library. With `MAIN=<main checkout>`
-  it materializes the gitignored paths from the main checkout.
-- **WS-BOOTSTRAP-2** — `worktree.pl clone <path>...` materializes gitignored
-  paths with no network and no `gh`. It clones a repository path, or a directory
-  of repositories like `Projects`, locally. It sets `origin` to the upstream
-  URL. It copies each `.env` in the tree, at any depth. It also copies a
-  plain-file path, like `.env`.
-- **WS-BOOTSTRAP-3** — Clone must keep a destination that exists, so a second
-  `make bootstrap MAIN=<main>` repairs a partial bootstrap and keeps local
-  changes.
-- **WS-BOOTSTRAP-4** — Clone must write only inside the current directory.
-- **WS-BOOTSTRAP-5** — The bootstrap must materialize `Wiki` beside `.env` and
-  `Projects`, so each checkout holds its own clone of the library. Without
-  `MAIN`, `make clone` must clone `FuguBSD/Wiki` into `Wiki/` when it is absent.
-
 <a id="ws-profiles"></a>
 
 ## Credential profiles
@@ -102,33 +81,6 @@ updates the matching `~/.aws/credentials` section in the same change.
   `SCW_*` and `AWS_*` variables, except the variables it sets itself.
 - **WS-PROFILES-5** — Only the operator makes or rotates a profile, and a
   rotation must update both HOME files.
-
-<a id="ws-worktree"></a>
-
-## Worktrees
-
-- **WS-WORKTREE-1** — A worktree lives at `.claude/worktrees/<name>`, on a new
-  branch `<name>` that starts at the local HEAD.
-- **WS-WORKTREE-2** — `worktree.pl create <name>` bootstraps the worktree with
-  the `bootstrap` make target and `MAIN=<main checkout>`, and writes the
-  worktree path to stdout as the only line. Claude Code runs the create hook
-  again when a session reconnects. So a second create of an existing worktree
-  must run the bootstrap again and write the path again.
-- **WS-WORKTREE-3** — After a failure, or after SIGINT or SIGTERM, create
-  removes all that it made: a failed run leaves no worktree and no branch.
-- **WS-WORKTREE-4** — `worktree.pl remove <name>` removes the worktree and
-  deletes its branch. Only an operator runs it. It removes a locked worktree,
-  debris from a killed create, and a worktree that a user deleted by hand. A
-  second run causes no change.
-- **WS-WORKTREE-5** — Create and remove must confine their changes to
-  `.claude/worktrees/`, and the commands must stay safe under parallel runs.
-- **WS-WORKTREE-6** — Remove must refuse a worktree that holds work at risk, and
-  the message must name each cause. The causes are an uncommitted change in the
-  worktree or in a clone inside it, and a commit that no remote holds. The
-  `--force` option must override the refusal.
-- **WS-WORKTREE-7** — `worktree.pl list` must report each worktree with its age
-  in days and its state. The state names an uncommitted change and an unpushed
-  commit, so an operator can see which worktree is safe to remove.
 
 <a id="ws-session"></a>
 

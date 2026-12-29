@@ -11,8 +11,7 @@
 #
 # The library is the git repository FuguBSD/Wiki, cloned at Wiki/ in
 # each checkout (D-07). This program operates the clone of one
-# checkout, and -C names that checkout. It is the counterpart of
-# scripts/worktree.pl, which operates a worktree.
+# checkout, and -C names that checkout.
 #
 # Every capture commits, and then pushes (LIB-WIKI-1). The commit
 # carries the durability, and the push carries the visibility.
@@ -247,8 +246,8 @@ sub cmd_status {
 # date. A candidate that carries "Delivered:" is done.
 sub cmd_candidates {
     my ($wiki) = @_;
-    # The target runs inside make check, so a checkout that has not
-    # bootstrapped must still pass (LIB-CANDIDATE-2).
+    # The target runs inside make check, so a checkout with no
+    # library clone must still pass (LIB-CANDIDATE-2).
     unless (-d $wiki && -f "$wiki/$CANDIDATES") {
         print {$result} "no $CANDIDATES, nothing to report\n";
         return;

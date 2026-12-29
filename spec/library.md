@@ -76,9 +76,8 @@ a key pattern, and it catches no identifier.
 
 ## `scripts/wiki.pl`
 
-One Perl program operates the library, as `scripts/worktree.pl` operates a
-worktree. It uses core modules only and `use v5.34`. The `-C <checkout>` option
-names the checkout that holds the clone.
+One Perl program operates the library. It uses core modules only and
+`use v5.34`. The `-C <checkout>` option names the checkout that holds the clone.
 
 | Subcommand                 | Action                                               |
 | -------------------------- | ---------------------------------------------------- |

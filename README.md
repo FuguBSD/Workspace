@@ -14,13 +14,9 @@ authenticates it once with `gh auth login`. The specification in
 
 ```sh
 make deps                      # install gh and gitleaks into ~/.local/bin
-make bootstrap                 # bring this checkout to a working state
 make clone                     # clone every org project that is absent
 make pull                      # fast-forward every clone
 make list                      # list the org projects
-make worktree NAME=<n>         # create and bootstrap a worktree
-make worktree-remove NAME=<n>  # remove a worktree, after a manual decision
-make worktree-list             # list each worktree with its age and state
 make rule-candidates           # report each undelivered rule candidate
 make traces                    # measure the sessions of this checkout
 make check                     # run every gate; run it before each commit

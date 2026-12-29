@@ -1,8 +1,8 @@
 # Workspace specification
 
 The workspace holds a local clone of every FuguBSD project under `Projects/`,
-and the learning library at `Wiki/`. It manages git worktrees for parallel
-agents. This repository tracks the workspace-level files only.
+and the learning library at `Wiki/`. This repository tracks the workspace-level
+files only.
 
 This document is the entry point of the specification. It holds the plan
 contract, the ID conventions, and the document tables.
@@ -11,9 +11,9 @@ contract, the ID conventions, and the document tables.
 
 - Read [DECISIONS.md](DECISIONS.md) before you make a plan.
 - A plan must cite each unit that it implements, for example
-  `Implements: WS-WORKTREE`.
+  `Implements: WS-CLONE`.
 - A plan can exclude a rule from a cited unit with `without`, for example
-  `Implements: WS-WORKTREE without WS-WORKTREE-4`.
+  `Implements: WS-CLONE without WS-CLONE-3`.
 - A plan must cite each unit that it touches but defers, for example
   `Defers: WS-CLONE`.
 - The change that implements a unit, or a part of one, must set the unit state
@@ -33,7 +33,7 @@ IDs of its units.
 
 | Code | Document                     | Area                                      |
 | ---- | ---------------------------- | ----------------------------------------- |
-| WS   | [workspace.md](workspace.md) | Clones, worktrees, and bootstraps         |
+| WS   | [workspace.md](workspace.md) | Clones, dependencies, and profiles        |
 | LIB  | [library.md](library.md)     | The learning library and the observer set |
 
 ## Governance documents

@@ -11,10 +11,6 @@ the workspace file names it.
 Extends: LIB-LIBRARY. The implementation adds one rule for the key, and it lands
 the rule with the code.
 
-The swap of `worktree.pl`, `wiki.pl`, `traces.pl`, and the four hook commands to
-the FuguBench shim is a later plan of this workspace. It waits on a FuguBench
-release and on the org pack of Tooling that ships the shim.
-
 ## Purpose
 
 `wiki.pl` holds the URL of the library in its source. FuguBench reads the same
@@ -34,7 +30,7 @@ In scope:
 Out of scope:
 
 - Every other `wiki.` key of FuguBench. Each one keeps its default here.
-- The swap to the shim. It is the later plan above.
+- The swap to the FuguBench shim. It is a later plan of this workspace.
 
 ## Constraints that shape the design
 
@@ -49,11 +45,6 @@ absence, and LIB-WIKI-4 holds.
 key, whitespace, a value, and a `#` comment. It takes the `wiki.origin` line and
 ignores every other line. A value without a scheme stops `init` the same way,
 with an error that names the key.
-
-**The root of the key is the checkout root.** `wiki.pl` finds its root as the
-nearest directory that holds `.git` and the script. A worktree is such a root,
-and it holds its own copy of `.toolingrc`. A session in a worktree reads the
-same line.
 
 **No test reaches the network.** Each `init` test writes a `.toolingrc` into its
 fixture checkout, with a bare repository of the temporary tree as the origin.

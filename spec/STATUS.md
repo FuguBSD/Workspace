@@ -25,9 +25,7 @@ phase applies.
 | [WS-LAYOUT](workspace.md#ws-layout)       | done    | —       | [.gitignore](../.gitignore), [.toolingrc](../.toolingrc), [check.yml](../.github/workflows/check.yml). The remote `FuguBSD/Workspace` is public.                                                                                                                                                                   |
 | [WS-CLONE](workspace.md#ws-clone)         | done    | —       | [local.mk](../mk/local.mk)                                                                                                                                                                                                                                                                                         |
 | [WS-DEPS](workspace.md#ws-deps)           | done    | —       | [Linux.txt](../deps/Linux.txt), [Darwin.txt](../deps/Darwin.txt), [SHA256.txt](../deps/SHA256.txt), [deps.t](../t/ci/deps.t) and [check.yml](../.github/workflows/check.yml). `t/ci/deps.t` cannot check the per-platform coverage of WS-DEPS-7, because the alias table lives in the org pack of FuguBSD/Tooling. |
-| [WS-BOOTSTRAP](workspace.md#ws-bootstrap) | done    | —       | [local.mk](../mk/local.mk), [worktree.pl](../scripts/worktree.pl)                                                                                                                                                                                                                                                  |
-| [WS-PROFILES](workspace.md#ws-profiles)   | done    | —       | The operator makes the HOME files by hand. [worktree.pl](../scripts/worktree.pl) writes no settings file, and [worktree.t](../t/ci/worktree.t) proves the clone step writes none and the make fragment holds no settings step (WS-PROFILES-3).                                                                     |
-| [WS-WORKTREE](workspace.md#ws-worktree)   | done    | —       | [worktree.pl](../scripts/worktree.pl), [worktree.t](../t/ci/worktree.t)                                                                                                                                                                                                                                            |
+| [WS-PROFILES](workspace.md#ws-profiles)   | n-a     | —       | The operator makes the HOME files by hand.                                                                                                                                                                                                                                                                         |
 | [WS-SESSION](workspace.md#ws-session)     | partial | —       | [traces.pl](../scripts/traces.pl), [traces.t](../t/ci/traces.t), [local.mk](../mk/local.mk), [workspace.md](../.claude/rules/workspace.md). Each target of WS-SESSION-8 has a column, and one merge met all three on 2026-09-09. Absent: WS-SESSION-4, an operator setting outside this repository.                |
 | [LIB-LIBRARY](library.md#lib-library)     | done    | —       | [wiki.pl](../scripts/wiki.pl) clones `FuguBSD/Wiki`, which is public. Its own `check.yml` runs the prose gate and the secret gate, and a probe confirms the ruleset rejects a force push.                                                                                                                          |
 | [LIB-PAGES](library.md#lib-pages)         | done    | —       | [wiki.pl](../scripts/wiki.pl), [wiki.t](../t/ci/wiki.t)                                                                                                                                                                                                                                                            |
@@ -53,15 +51,17 @@ The drift gate maps each document to the code that implements it. Two documents
 share the `scripts` and `mk` roots, so each row names the paths that its
 document owns.
 
-| Document     | Roots                                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| workspace.md | `scripts/worktree.pl`, `scripts/traces.pl`, `mk`, `.claude/rules/workspace.md`, `.gitignore`, `.toolingrc`, `t/ci/worktree.t`, `t/ci/deps.t`, `t/ci/traces.t`, `deps` |
-| library.md   | `scripts/wiki.pl`, `mk`, `.claude/agents`, `.claude/skills`, `t/ci/wiki.t`                                                                                            |
+| Document     | Roots                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| workspace.md | `scripts/traces.pl`, `mk`, `.claude/rules/workspace.md`, `.gitignore`, `.toolingrc`, `t/ci/deps.t`, `t/ci/traces.t`, `deps` |
+| library.md   | `scripts/wiki.pl`, `mk`, `.claude/agents`, `.claude/skills`, `t/ci/wiki.t`                                                  |
 
 ## Retired IDs
 
-| ID         |
-| ---------- |
-| WS-ENVSYNC |
-| WS-HOOKS   |
-| LIB-HOOKS  |
+| ID           |
+| ------------ |
+| WS-ENVSYNC   |
+| WS-HOOKS     |
+| LIB-HOOKS    |
+| WS-BOOTSTRAP |
+| WS-WORKTREE  |
