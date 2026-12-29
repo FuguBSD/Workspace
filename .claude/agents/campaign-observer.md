@@ -1,5 +1,5 @@
 ---
-name: observer
+name: campaign-observer
 description:
   Run a campaign of FuguSTX, FuguCTX or FuguTTX. Dispatch each step, watch the
   result, and capture every observation into the library. Use when the user

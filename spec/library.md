@@ -108,15 +108,15 @@ One Perl program operates the library. It uses core modules only and
 
 ## The observer set
 
-The contract lives in `.claude/agents/observer.md`, and the main session adopts
-it.
+The contract lives in `.claude/agents/campaign-observer.md`, and an agent takes
+it with `--profile campaign-observer`.
 
-| Agent          | Role                                          |
-| -------------- | --------------------------------------------- |
-| `observer`     | Dispatches, watches and captures.             |
-| `operator`     | Runs one campaign step. Full tools.           |
-| `verifier`     | Checks one claim against the run logs.        |
-| `consolidator` | Merges a session scratchpad into the library. |
+| Agent               | Role                                          |
+| ------------------- | --------------------------------------------- |
+| `campaign-observer` | Dispatches, watches and captures.             |
+| `operator`          | Runs one campaign step. Full tools.           |
+| `verifier`          | Checks one claim against the run logs.        |
+| `consolidator`      | Merges a session scratchpad into the library. |
 
 - **LIB-OBSERVER-1** — The observer must dispatch, watch and write. It must not
   edit code.
