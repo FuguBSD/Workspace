@@ -8,12 +8,6 @@
 #     wiki.pl [-C <checkout>] close <session>
 #     wiki.pl [-C <checkout>] status
 #     wiki.pl [-C <checkout>] candidates
-#     wiki.pl hook-start
-#     wiki.pl hook-end
-#
-# The two hook subcommands read the Claude Code payload on stdin and
-# do the work of LIB-HOOKS. They hold the payload logic, so
-# .claude/settings.json holds one short command for each event.
 #
 # The library is the git repository FuguBSD/Wiki, cloned at Wiki/ in
 # each checkout (D-07). This program operates the clone of one
@@ -21,10 +15,7 @@
 # scripts/worktree.pl, which operates a worktree.
 #
 # Every capture commits, and then pushes (LIB-WIKI-1). The commit
-# carries the durability, and the push carries the visibility. The
-# SessionEnd hook does not run after an abnormal stop, so a capture
-# that waits for the end of a session is a capture that a crash loses
-# (LIB-HOOKS-6).
+# carries the durability, and the push carries the visibility.
 #
 # A failed push must not stop a capture (LIB-WIKI-2): the subcommand
 # warns and exits zero, and the commit stays for the next push. On a
@@ -35,14 +26,15 @@
 # (LIB-PAGES-1). This program writes only inside the Wiki clone of the
 # checkout that -C names (LIB-WIKI-6).
 #
-# Exit codes: 0 = success, 2 = usage error, other values = failure.
+# Exit codes: 0 = success, and another value = a failure. A usage
+# error exits 2. Another failure stops through die, so its code can
+# be 2 too.
 
 use v5.34;
 use warnings;
 
 use Cwd qw(abs_path);
 use File::Basename qw(basename dirname);
-use JSON::PP ();
 use POSIX qw(strftime);
 
 my $prog = basename($0);
@@ -51,8 +43,8 @@ my $ORIGIN = 'https://github.com/FuguBSD/Wiki.git';
 my $CANDIDATES = 'Rule-candidates.md';
 
 # Stdout is only for command results. All other output, child output
-# included, goes to stderr. A hook reads stdout, so a git message must
-# never reach it.
+# included, goes to stderr, so a git message never reaches a caller
+# that reads stdout.
 open(my $result, '>&', \*STDOUT) or die "$prog: cannot dup stdout: $!\n";
 open(STDOUT, '>&', \*STDERR) or die "$prog: cannot redirect stdout: $!\n";
 
@@ -70,14 +62,6 @@ sub main {
         $dir = shift @ARGV // usage();
     }
     my $command = shift @ARGV // usage();
-
-    # The hook subcommands take no -C: they read the session path from
-    # the payload on stdin.
-    if ($command eq 'hook-start' || $command eq 'hook-end') {
-        usage() if @ARGV;
-        cmd_hook($command);
-        return;
-    }
 
     my $root = checkout_root($dir);
     die "$prog: no such checkout: $dir\n" unless defined $root && -d $root;
@@ -109,8 +93,7 @@ sub main {
 
 # Clone the library when it is absent. A second run causes no change
 # (LIB-WIKI-4). The repository can be absent, and a checkout without
-# network access is normal, so a failed clone warns and exits zero:
-# the session that follows must still start.
+# network access is normal, so a failed clone warns and exits zero.
 sub cmd_init {
     my ($wiki) = @_;
     if (-d $wiki) {
@@ -125,11 +108,11 @@ sub cmd_init {
 }
 
 # Start the session page, commit, then push. A second run for one
-# session causes no change (LIB-WIKI-4), so the SessionStart hook can
-# fire at a start, a resume, a clear and a compact (LIB-HOOKS-5).
+# session causes no change (LIB-WIKI-4), so an observer can open the
+# page again after a handover.
 sub cmd_open {
     my ($wiki, $project, $session) = @_;
-    return unless have_wiki($wiki);
+    need_wiki($wiki);
     check_token($project, 'project');
     check_token($session, 'session');
 
@@ -167,7 +150,7 @@ END
 # and in the commit subject only.
 sub cmd_append {
     my ($wiki, $command, $page, $file) = @_;
-    return unless have_wiki($wiki);
+    need_wiki($wiki);
     my $path = page_path($wiki, $page);
     # The caller can name a page with or without the .md suffix. Git
     # needs the name of the file, so take it back from the path.
@@ -193,11 +176,11 @@ sub cmd_append {
 
 # Mark the session page closed, commit, then push. Close adds no
 # durability of its own: every observation reached a commit through
-# note (LIB-HOOKS-6). A session with no page is normal, because a
+# note (LIB-WIKI-1). A session with no page is normal, because a
 # session can run no campaign.
 sub cmd_close {
     my ($wiki, $session) = @_;
-    return unless have_wiki($wiki);
+    need_wiki($wiki);
     check_token($session, 'session');
 
     my $page = page_of_session($wiki, $session);
@@ -222,9 +205,8 @@ sub cmd_close {
 }
 
 # Report each open session, each unadmitted claim, and each unpushed
-# commit (LIB-WIKI-5). An empty page is not an open session: a hook
-# fires for every session, and most sessions run no campaign
-# (LIB-HOOKS-5).
+# commit (LIB-WIKI-5). An empty page is not an open session, because
+# it captured nothing.
 sub cmd_status {
     my ($wiki) = @_;
     return unless have_wiki($wiki);
@@ -298,59 +280,6 @@ sub cmd_candidates {
     print {$result} "no undelivered candidate\n" unless $found;
 }
 
-# Do the work of one session hook (LIB-HOOKS). The payload arrives on
-# stdin. A hook must never stop a session, so every failure here
-# warns and exits zero.
-sub cmd_hook {
-    my ($command) = @_;
-    my $raw = do { local $/; <STDIN> };
-    my $payload = eval { JSON::PP->new->utf8->decode($raw // '') };
-    unless (ref $payload eq 'HASH') {
-        warn "$prog: the hook payload does not parse\n";
-        return;
-    }
-
-    # A sub-agent carries agent_id. An observer dispatches an operator
-    # for each step and a verifier for each claim, so without this
-    # test each of them opens its own page (LIB-HOOKS-3).
-    return if defined $payload->{agent_id};
-
-    my $cwd = $payload->{cwd};
-    my $session = $payload->{session_id};
-    unless (defined $cwd && defined $session) {
-        warn "$prog: the hook payload names no cwd or no session\n";
-        return;
-    }
-    $session =~ s/[^A-Za-z0-9._-]/-/g;
-
-    # A session can start in a worktree, and a worktree is a checkout
-    # with its own library clone (LIB-HOOKS-2).
-    my $root = checkout_root($cwd);
-    return unless defined $root;
-    my $wiki = "$root/$WIKI";
-
-    eval {
-        if ($command eq 'hook-start') {
-            cmd_init($wiki);
-            cmd_open($wiki, project_of($root, $cwd), $session);
-        } else {
-            cmd_close($wiki, $session);
-        }
-        1;
-    } or warn $@;
-}
-
-# The project that a session works on. A session under Projects/<name>
-# belongs to that project. Any other session belongs to the workspace
-# itself.
-sub project_of {
-    my ($root, $cwd) = @_;
-    my $abs = abs_path($cwd);
-    return 'Workspace' unless defined $abs;
-    return $1 if $abs =~ m{^\Q$root\E/Projects/([A-Za-z0-9][\w.-]*)};
-    return 'Workspace';
-}
-
 # The checkout that owns a path. A worktree is a checkout of its own,
 # and a clone under Projects/ is not: it carries no scripts/wiki.pl.
 # So walk up to the nearest directory that holds both a .git entry and
@@ -413,9 +342,10 @@ sub push_now {
     return 0;
 }
 
-# The page that records this session, or undef. The session
-# identifier lives in the page, not in the page name, so open stays
-# idempotent across a resume and a compact.
+# The page that records this session, or undef. The session token
+# lives in the page, not in the page name. So the campaign observer
+# can open the same page again with the same campaign token, for
+# example after a handover (LIB-OBSERVER-4).
 sub page_of_session {
     my ($wiki, $session) = @_;
     my @session_pages = sort(pages($wiki, qr/^Session-/));
@@ -452,14 +382,21 @@ sub check_token {
         unless $value =~ m{^[A-Za-z0-9][A-Za-z0-9._-]*$};
 }
 
-# The library can be absent: the repository is not created yet, and a
-# checkout can have no network access. A subcommand that needs it
-# reports and exits zero, so no hook stops a session.
+# The library can be absent: the repository is not cloned yet, or the
+# checkout has no network access. A report subcommand prints the
+# absence and exits zero (LIB-CANDIDATE-2). A capture subcommand
+# stops with an error, so it never loses an observation in silence
+# (LIB-WIKI-7).
 sub have_wiki {
     my ($wiki) = @_;
     return 1 if -d $wiki && -e "$wiki/.git";
     print "no library at $wiki, nothing to do\n";
     return 0;
+}
+
+sub need_wiki {
+    my ($wiki) = @_;
+    die "$prog: no library at $wiki\n" unless -d $wiki && -e "$wiki/.git";
 }
 
 sub write_file {
@@ -518,9 +455,7 @@ sub usage_text {
         . "       $prog [-C <checkout>] admit <page> <file>\n"
         . "       $prog [-C <checkout>] close <session>\n"
         . "       $prog [-C <checkout>] status\n"
-        . "       $prog [-C <checkout>] candidates\n"
-        . "       $prog hook-start\n"
-        . "       $prog hook-end\n";
+        . "       $prog [-C <checkout>] candidates\n";
 }
 
 sub usage {

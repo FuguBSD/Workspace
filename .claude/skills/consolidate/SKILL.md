@@ -12,11 +12,18 @@ session (LIB-ENTRY-4).
 
 ## The steps
 
-1. Run `perl scripts/wiki.pl status` for the session page name.
-2. Dispatch the `consolidator` agent with the session page name and the project
-   name. Its contract holds the selection rule, the entry format, and the steps.
-3. Run `perl scripts/wiki.pl status` again. The claim count and the admitted
-   count must agree, or the difference must have a reason.
+Each path is absolute, under the main checkout (LIB-SKILLS-6).
+
+1. Run `perl <main checkout>/scripts/wiki.pl -C <main checkout> status` for the
+   session page name.
+2. Dispatch the `consolidator` agent with the session page name, the project
+   name, and the path of the main checkout. Its contract holds the selection
+   rule, the entry format, and the steps.
+3. Run the `status` command again. The claim count and the admitted count must
+   agree, or the difference must have a reason.
+4. Close the page with the campaign name, which is the session token
+   (LIB-OBSERVER-4):
+   `perl <main checkout>/scripts/wiki.pl -C <main checkout> close <campaign>`.
 
 ## What comes next
 

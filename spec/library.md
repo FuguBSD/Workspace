@@ -89,7 +89,6 @@ names the checkout that holds the clone.
 | `close <session>`          | Commit a remainder, mark the page closed, then push. |
 | `status`                   | Report the open sessions and the unpushed commits.   |
 | `candidates`               | Report each undelivered rule candidate with its age. |
-| `hook-start`, `hook-end`   | Do the work of one session hook, from a payload.     |
 
 - **LIB-WIKI-1** — Each capture subcommand must commit, and then push. The
   commit carries durability, and the push carries visibility.
@@ -103,27 +102,8 @@ names the checkout that holds the clone.
   session.
 - **LIB-WIKI-6** — `wiki.pl` must write only inside the `Wiki/` clone of the
   checkout that `-C` names.
-
-<a id="lib-hooks"></a>
-
-## The session hooks
-
-- **LIB-HOOKS-1** — `SessionStart` must run `init`, and then `open`.
-  `SessionEnd` must run `close`.
-- **LIB-HOOKS-2** — Each hook must derive the checkout root from the session
-  path, because a session can start in a worktree. It must cut at the last
-  `.claude/worktrees/` marker (WS-HOOKS-4).
-- **LIB-HOOKS-3** — A hook must exit at once when the payload holds `agent_id`.
-  That payload is a sub-agent, and an observer dispatches many. Without this
-  test, each operator and each verifier opens its own page.
-- **LIB-HOOKS-4** — The `SessionEnd` hook must set an explicit `timeout`.
-  `SessionEnd` hooks share a 1.5-second budget, and a commit with a push does
-  not fit it. A longer per-hook timeout raises the budget.
-- **LIB-HOOKS-5** — `SessionStart` fires for every session, and a session can
-  run no campaign. So `open` must stay cheap and idempotent.
-- **LIB-HOOKS-6** — `SessionEnd` does not fire on an abnormal stop. So every
-  observation must reach a commit at capture time, through `note`. `close` adds
-  no durability of its own.
+- **LIB-WIKI-7** — A capture subcommand must exit non-zero when the library is
+  absent. A zero exit hides the loss of the observation from the caller.
 
 <a id="lib-observer"></a>
 
@@ -144,6 +124,11 @@ it.
 - **LIB-OBSERVER-2** — The observer must dispatch an operator when a step fails.
 - **LIB-OBSERVER-3** — The observer must dispatch a verifier for each claim that
   LIB-VERIFY-1 puts in scope.
+- **LIB-OBSERVER-4** — The observer must open the session page with
+  `wiki.pl open` at the start of a campaign, with a campaign name as the session
+  token. It must give the token and the page name in each handover message. The
+  `consolidate` skill must close the page with `wiki.pl close`. An agent
+  identifier changes at a handover, so it cannot be the token.
 
 <a id="lib-verify"></a>
 
@@ -173,6 +158,10 @@ observer. The procedure lives in the skill, not in the context of the observer.
 - **LIB-SKILLS-5** — A step skill must take its name from the pipeline stage,
   never from the verb of one project. No campaign verb set contains the others,
   so a name from one project cramps the other two.
+- **LIB-SKILLS-6** — A skill and an agent of the campaign set must run
+  `<main checkout>/scripts/wiki.pl -C <main checkout>`, and must read a project
+  at `<main checkout>/Projects/<project>`. A dispatch must give the path of the
+  main checkout. A place of aude holds no project clone and no library.
 
 <a id="lib-runbook"></a>
 

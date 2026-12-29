@@ -19,12 +19,13 @@ This skill follows a running step. It reads, and it changes nothing.
 4. **The watchdog.** Confirm it is active. It is the last guard against a run
    that hangs.
 
-Run each check on one command line:
+Run each check on one command line. The project path is
+`<main checkout>/Projects/<project>` (LIB-SKILLS-6):
 
 ```sh
 set -a; . <project path>/.env; set +a; make -C <project path> infra-status
 ```
 
 Write an observation with the `note` skill as soon as you see it. A crash loses
-a held observation (LIB-HOOKS-6). Take each number from the log, never from an
+a held observation (LIB-WIKI-1). Take each number from the log, never from an
 estimate. The operator contract holds the common rules.

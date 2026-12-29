@@ -33,19 +33,17 @@ In scope:
 
 Out of scope:
 
-- Every other `wiki.` key of FuguBench. Each one keeps its default here. The
-  later shim plan sets `wiki.project Workspace`, because `wiki.pl` names a root
-  session `Workspace` today.
+- Every other `wiki.` key of FuguBench. Each one keeps its default here.
 - The swap to the shim. It is the later plan above.
 
 ## Constraints that shape the design
 
-**The hook keeps the session alive.** When the key is absent, `cmd_init` dies
-with a message that names `wiki.origin`. `main` maps that die to exit 3, the
+**`make clone` holds the error.** When the key is absent, `cmd_init` dies with a
+message that names `wiki.origin`. `main` maps that die to exit 3, the
 configuration error of FuguBench CLI-PROGRAM-5. `main` calls `cmd_init` outside
-an `eval` today, so the implementation adds the mapping there. The `eval` of
-`hook-start` catches the die and warns, so the session starts without a library.
-`status` reports the absence, and LIB-HOOKS and LIB-WIKI-4 hold.
+an `eval` today, so the implementation adds the mapping there. `make clone`
+calls `init`, so `make clone` holds the die of `cmd_init`. `status` reports the
+absence, and LIB-WIKI-4 holds.
 
 **The reader stays small.** `wiki.pl` reads `<root>/.toolingrc` line by line: a
 key, whitespace, a value, and a `#` comment. It takes the `wiki.origin` line and

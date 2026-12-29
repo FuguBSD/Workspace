@@ -1,7 +1,6 @@
 #!/usr/bin/env perl
 # ex:ts=8 sw=4:
-# Tests for scripts/wiki.pl (LIB-WIKI, LIB-PAGES, LIB-HOOKS,
-# LIB-CANDIDATE).
+# Tests for scripts/wiki.pl (LIB-WIKI, LIB-PAGES, LIB-CANDIDATE).
 #
 # Each test makes a temp tree with a bare repository as the origin
 # and one or two checkouts that clone it. No test reaches the
@@ -36,18 +35,6 @@ sub _wiki ( $checkout, @args )
 	my $out = qx("$^X" "$script" -C "$checkout" $a 2>&1);
 
 	return ( $? >> 8, $out );
-}
-
-# _hook($command, $json):
-#	Feed one payload to a hook subcommand on stdin.
-sub _hook ( $command, $json )
-{
-	open my $fh, '|-', qq("$^X" "$script" $command >/dev/null 2>&1)
-	    or die "run $command: $!";
-	print {$fh} $json;
-	close $fh;
-
-	return $? >> 8;
 }
 
 # _write($path, $text):
@@ -194,48 +181,9 @@ subtest 'close marks the page and stays idempotent' => sub {
 	like( $out, qr/open sessions: none/, 'a closed page is not open' );
 
 	# A session that ran no campaign has no page, and that is
-	# normal (LIB-HOOKS-5).
+	# normal.
 	( $rc, $out ) = _wiki( $co, 'close', 'sess-never-opened' );
 	is( $rc, 0, 'close of an unknown session exits zero' );
-};
-
-subtest 'the hooks skip a sub-agent and find the checkout' => sub {
-	my $dir    = tempdir( CLEANUP => 1 );
-	my $origin = _origin($dir);
-	my $co     = _checkout( $dir, 'c1', $origin );
-
-	# An observer dispatches an operator for each step and a
-	# verifier for each claim. Without this test each of them opens
-	# its own page (LIB-HOOKS-3).
-	is(
-		_hook( 'hook-start',
-			qq({"session_id":"s1","cwd":"$co","agent_id":"a1"}) ),
-		0,
-		'a sub-agent payload exits zero'
-	);
-	is( scalar( glob "$co/Wiki/Session-*" ),
-		undef, 'a sub-agent opens no page' );
-
-	is( _hook( 'hook-start', qq({"session_id":"s1","cwd":"$co"}) ),
-		0, 'a main session payload exits zero' );
-	my @pages = glob "$co/Wiki/Session-Workspace-*";
-	is( scalar @pages, 1, 'the main session opens one page' );
-
-	# A session under Projects/<name> belongs to that project.
-	make_path("$co/Projects/FuguSTX");
-	is(
-		_hook( 'hook-start',
-			qq({"session_id":"s2","cwd":"$co/Projects/FuguSTX"}) ),
-		0,
-		'a project session exits zero'
-	);
-	@pages = glob "$co/Wiki/Session-FuguSTX-*";
-	is( scalar @pages, 1, 'the project name comes from the path' );
-
-	# A hook must never stop a session.
-	is( _hook( 'hook-start', 'not json at all' ),
-		0, 'a payload that does not parse exits zero' );
-	is( _hook( 'hook-end', '{}' ), 0, 'a payload with no cwd exits zero' );
 };
 
 subtest 'candidates reports the undelivered ones with an age' => sub {
@@ -271,6 +219,26 @@ END
 	my $bare = tempdir( CLEANUP => 1 );
 	( $rc, $out ) = _wiki( $bare, 'candidates' );
 	is( $rc, 0, 'candidates exits zero with no library clone' );
+};
+
+subtest 'a capture fails when the library is absent' => sub {
+	my $bare = tempdir( CLEANUP => 1 );
+	_write( "$bare/obs.md", "Claim: x\n" );
+
+	# A capture that exits zero with no library loses the
+	# observation in silence (LIB-WIKI-7).
+	my ( $rc, $out ) = _wiki( $bare, 'open', 'FuguSTX', 'sess-1' );
+	isnt( $rc, 0, 'open exits non-zero with no library' );
+	( $rc, $out ) = _wiki( $bare, 'note', 'Session-x', "$bare/obs.md" );
+	isnt( $rc, 0, 'note exits non-zero with no library' );
+	( $rc, $out ) = _wiki( $bare, 'admit', 'Library-x', "$bare/obs.md" );
+	isnt( $rc, 0, 'admit exits non-zero with no library' );
+	( $rc, $out ) = _wiki( $bare, 'close', 'sess-1' );
+	isnt( $rc, 0, 'close exits non-zero with no library' );
+
+	# A report still exits zero (LIB-CANDIDATE-2).
+	( $rc, $out ) = _wiki( $bare, 'status' );
+	is( $rc, 0, 'status exits zero with no library' );
 };
 
 done_testing();

@@ -10,10 +10,8 @@ description:
 This skill writes one observation to the session page. It commits at capture
 time, so a crash loses nothing.
 
-`SessionEnd` does not run after an abnormal stop. A test confirms it — a
-`SIGKILL` loses the hook, and `SIGTERM` keeps it (LIB-HOOKS-6). So an
-observation that waits for the end of a session is an observation that a crash
-loses.
+Each capture commits at once (LIB-WIKI-1). So an observation that waits for the
+end of a session is an observation that a crash loses.
 
 ## The steps
 
@@ -29,11 +27,13 @@ loses.
 2. Append it, and commit it:
 
    ```sh
-   perl scripts/wiki.pl note <session page> scratch/note.md
+   perl <main checkout>/scripts/wiki.pl -C <main checkout> note <session page> scratch/note.md
    ```
 
-   The page name comes from the `SessionStart` hook. Run
-   `perl scripts/wiki.pl status` when you do not have it.
+   The path of the main checkout is absolute (LIB-SKILLS-6). The page name comes
+   from the observer, or from the handover message (LIB-OBSERVER-4). Run
+   `perl <main checkout>/scripts/wiki.pl -C <main checkout> status` when you do
+   not have it.
 
 ## The format
 

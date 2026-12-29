@@ -32,11 +32,16 @@ campaign.
 
 ## The steps
 
+Each path is absolute, under the main checkout that the dispatch gives
+(LIB-SKILLS-6).
+
 1. Read the session page.
 2. For each claim that you move, append the entry to
-   `Library-<project>-<component>` with `perl scripts/wiki.pl admit`.
+   `Library-<project>-<component>` with
+   `perl <main checkout>/scripts/wiki.pl -C <main checkout> admit`.
 3. Write one `Admitted:` line back to the session page with
-   `perl scripts/wiki.pl note`, for each claim you moved (LIB-ENTRY-6).
+   `perl <main checkout>/scripts/wiki.pl -C <main checkout> note`, for each
+   claim you moved (LIB-ENTRY-6).
 4. Put a candidate rule on the `Rule-candidates` page, as
    `- <date> <the candidate>`.
 5. Put a process learning on the `Process` page.
