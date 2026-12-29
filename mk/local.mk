@@ -31,11 +31,5 @@ list:
 rule-candidates:
 	@perl scripts/wiki.pl candidates
 
-# WS-SESSION: the yardstick of the session discipline. It reads the
-# session traces under ~/.claude/projects/, so it stays out of make
-# check: no gate depends on a trace of the operator HOME.
-traces:
-	@perl scripts/traces.pl
-
 .PHONY: clone pull list
-.PHONY: rule-candidates traces
+.PHONY: rule-candidates

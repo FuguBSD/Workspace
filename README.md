@@ -18,6 +18,5 @@ make clone                     # clone every org project that is absent
 make pull                      # fast-forward every clone
 make list                      # list the org projects
 make rule-candidates           # report each undelivered rule candidate
-make traces                    # measure the sessions of this checkout
 make check                     # run every gate; run it before each commit
 ```
